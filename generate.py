@@ -11,6 +11,13 @@ are baked in with their corrected values.
 Layout rule learned from the v1 read-back: never position a box from an
 assumed item height — track y as it is drawn, and keep every headline to
 one line and every deck to its budgeted line count.
+
+v2 revision (7 Dec ~04:4x WIB, mock-judge driven): the mock GLM lost
+2 verdicts on the same axis — at 300px the page read as a dense document,
+not an image. All type bumped a step (mains 17→20, decks 12→13, briefs
+14→16/11→12, ALSO 11→12, lead 30→34, numbers 24→27) and every deck
+shortened so the bigger type still fits its budget; BTC rebound fixed
++13% → +14% (46,677/40,800 = 1.144, caught by the mock).
 """
 from PIL import Image, ImageDraw, ImageFont
 
@@ -70,19 +77,19 @@ def rule(draw, x, y, w, weight=2):
 
 
 MAINS_L = [
-    ("M1  •  GAZA  •  SUN 6 DEC", "HAMAS CONFIRMS MILITARY CHIEF KILLED",
-     "Nafez Sabih, head of the Qassam Brigades, died in an overnight strike on a Gaza City tower. 6 killed, incl. 2 children. — Reuters / AP"),
+    ("M1  •  GAZA  •  SUN 6 DEC", "HAMAS CONFIRMS QASSAM CHIEF KILLED",
+     "Qassam chief Nafez Sabih died in an overnight strike on a Gaza City tower; 6 killed, incl. 2 children. — Reuters / AP"),
     ("M3  •  STRAIT OF HORMUZ  •  SAT 5 DEC", "IRAN CLAIMS 5 TANKERS ABLAZE",
-     "IRGC claims five tankers exploded in ship-to-ship transfers. No ship names given; AP could not verify. — IRNA / AP (CLAIM)"),
-    ("M5  •  SAUDI–YEMEN  •  SAT–SUN 5–6 DEC", "SAUDI RESPONSE: SUNDAY STRIKES GO ON",
-     "Coalition says it hit 40 Houthi targets after a missile struck Farasan port. Houthi toll claims unverified. — Reuters / SPA"),
-    ("M7  •  UKRAINE  •  SAT–SUN 5–6 DEC", "BARRAGE TOLL 12; KYIV POWER PLANT HIT",
-     "Saturday's missiles and drones killed 12; Sunday strikes cut power and heat in Kyiv districts. Kremlin: talks “pointless”. — Reuters"),
+     "IRGC claims five tankers exploded in ship-to-ship transfers; no ship names, AP could not verify. — IRNA / AP (CLAIM)"),
+    ("M5  •  SAUDI–YEMEN  •  SAT–SUN 5–6 DEC", "SAUDI: SUNDAY STRIKES GO ON",
+     "Coalition says it hit 40 Houthi targets after a missile struck Farasan port; Houthi toll unverified. — Reuters / SPA"),
+    ("M7  •  UKRAINE  •  SAT–SUN 5–6 DEC", "BARRAGE TOLL 12; KYIV PLANT HIT",
+     "Saturday's missiles and drones killed 12; Sunday strikes cut power and heat in Kyiv. Kremlin: talks “pointless”. — Reuters"),
 ]
 MAINS_R = [
     ("M2  •  TEXAS  •  SAT 5 DEC", "FORT HOOD GUNMAN EXECUTED",
-     "Nidal Hasan, 56, executed by firing squad 1:17pm CT — first US military execution since 1961. 13 killed in 2009. — WSJ / US Army"),
-    ("M4  •  PAKISTAN  •  SAT 5 DEC", "REKO DIQ SIEGE ENDS — 8 HOSTAGES DEAD",
+     "Nidal Hasan executed by firing squad 1:17pm CT — first US military execution since 1961; 13 killed in 2009. — WSJ / US Army"),
+    ("M4  •  PAKISTAN  •  SAT 5 DEC", "REKO DIQ SIEGE ENDS, 8 DEAD",
      "Barrick mine camp siege over: 8 hostages dead (1 Australian, 2 South African, 5 Pakistani); 950+ rescued. — Reuters / AP"),
     ("M6  •  LEBANON  •  SUN 6 DEC", "BEIRUT CLASHES, DAY FIVE",
      "Hezbollah supporters block roads for a fifth day; 100+ security forces hurt since 1 Dec. Aoun urges calm. — Reuters / AP"),
@@ -91,11 +98,11 @@ BRIEFS_L = [
     ("N1  •  GAMBIA  •  SUN 6 DEC", "BARROW RE-ELECTED — THIRD TERM",
      "39.25% (309,774) to Darboe's 34.50%; IEC declares all 53 seats in."),
     ("N2  •  MARKETS  •  SUN 6 DEC", "BITCOIN REBOUNDS TO ~$46,677",
-     "Up ~13% from Saturday's ~$40,800 low; still down ~23% on the week."),
+     "Up ~14% from Saturday's ~$40,800 low; still down ~23% this week."),
     ("N3  •  AUSTRALIA  •  SUN 6 DEC", "SHARK KILLS SURFER AT NAROOMA",
      "Man in his 20s dies at Handkerchief Beach, NSW; beaches closed."),
     ("N4  •  ABU DHABI  •  SUN 6 DEC", "VERSTAPPEN WINS ON LAP 57",
-     "Passes Piastri; champion Antonelli 3rd. Norris penalty hands Red Bull P3."),
+     "Passes Piastri; champion Antonelli 3rd. Norris penalty gives Red Bull P3."),
 ]
 BRIEFS_R = [
     ("N5  •  GENEVA  •  SUN 6 DEC", "CHESS GAME 10 DRAWN IN 43 MOVES",
@@ -106,11 +113,11 @@ BRIEFS_R = [
      "Torch procession and the President's reception in Helsinki."),
 ]
 ALSO = [
-    ("F-16 PROBE: ", "Iran flips its story — now blames US friendly fire. CLAIM. SAT 5 DEC."),
-    ("ZAPORIZHZHIA: ", "Power back Saturday as the 9th IAEA ceasefire holds. SAT 5 DEC."),
-    ("ESCAPED TIGER: ", "Man-eater T37 sighted Sunday in Chennai, still at large. SUN 6 DEC."),
-    ("ECUADOR FLOODS: ", "1 dead, 3 missing on the coast as record El Niño peaks. SAT 5 DEC."),
-    ("AUSTRALIA: ", "Meta cut 1.5M teen accounts in year one of the under-16 ban. SUN 6 DEC."),
+    ("F-16 PROBE: ", "Iran now blames US friendly fire. CLAIM. SAT 5 DEC."),
+    ("ZAPORIZHZHIA: ", "Power back Sat; 9th IAEA ceasefire holds. SAT 5 DEC."),
+    ("ESCAPED TIGER: ", "Man-eater T37 seen in Chennai, still at large. SUN 6 DEC."),
+    ("ECUADOR FLOODS: ", "1 dead, 3 missing as record El Niño peaks. SAT 5 DEC."),
+    ("AUSTRALIA: ", "Meta cut 1.5M teen accounts in year one. SUN 6 DEC."),
 ]
 
 
@@ -122,30 +129,29 @@ def main():
     col_w = (CW - 24) // 2
 
     # ---------- masthead ----------
-    d.text((M, 10), "THE WORLD", font=font(SERIF_B, 54), fill=INK)
-    d.text((M, 70), "IN ONE DAY  —  SUNDAY 6 DECEMBER 2026",
-           font=font(SANS_B, 19), fill=ACCENT)
+    d.text((M, 10), "THE WORLD", font=font(SERIF_B, 48), fill=INK)
+    d.text((M, 64), "IN ONE DAY  —  SUNDAY 6 DECEMBER 2026",
+           font=font(SANS_B, 18), fill=ACCENT)
     d.text((W - M - 268, 18), "20 STORIES", font=font(SANS_B, 19), fill=INK)
     d.text((W - M - 268, 44), "8 REGIONS  •  DATE-CHECKED",
            font=font(SANS, 14), fill=MUTED)
     d.text((W - M - 268, 66), "THE DAY'S NEWS, IN ONE IMAGE",
            font=font(SANS, 12), fill=MUTED)
-    rule(d, M, 98, CW, 3)
+    rule(d, M, 92, CW, 3)
 
     # ---------- LEAD ----------
-    y = 108
+    y = 102
     d.text((M, y), "LEAD  •  MARKETS  •  SUN 6 DEC 2026",
            font=font(SANS_B, 13), fill=ACCENT)
     y += 20
     head = fit_one(d, "WALL STREET GOES 23-HOUR",
-                   font(SERIF_B, 30), 640)
-    d.text((M, y), head, font=font(SERIF_B, 30), fill=INK)
-    y += 40
+                   font(SERIF_B, 34), 640)
+    d.text((M, y), head, font=font(SERIF_B, 34), fill=INK)
+    y += 42
     deck = ("From 9pm ET tonight, US exchanges trade 23 hours a day, five days a "
-            "week — the biggest stretch of Wall Street hours in decades. Thin at "
-            "first: most brokers wait, and overnight volume is barely 1%.")
-    y = block(d, M, y, 640, wrap(d, deck, font(SANS, 15), 640),
-              font(SANS, 15), leading=4)
+            "week — the biggest stretch of Wall Street hours in decades.")
+    y = block(d, M, y, 640, wrap(d, deck, font(SANS, 16), 640),
+              font(SANS, 16), leading=4)
     # right: trading-hours panel, aligned with the lead text block
     bx, by, bw = 700, 128, 296
     bh = max(y - by, 96)
@@ -173,11 +179,11 @@ def main():
     cw = CW // 5
     for i, (big, small) in enumerate(nums):
         x = M + i * cw
-        d.text((x, y + 18), big, font=font(SANS_B, 24), fill=INK)
-        d.text((x, y + 48), small, font=font(SANS_B, 10), fill=MUTED)
+        d.text((x, y + 18), big, font=font(SANS_B, 27), fill=INK)
+        d.text((x, y + 50), small, font=font(SANS_B, 11), fill=MUTED)
         if i:
-            d.line([x - 8, y + 18, x - 8, y + 62], fill=MUTED, width=1)
-    y += 68
+            d.line([x - 8, y + 18, x - 8, y + 64], fill=MUTED, width=1)
+    y += 70
     # region line, single row
     regs = "REGIONS:  N. AMERICA 2  •  S. AMERICA 1  •  EUROPE 4  •  MIDDLE EAST 7  •  AFRICA 1  •  ASIA 2  •  OCEANIA 2  •  GLOBAL 1"
     d.text((M, y), regs, font=font(SANS_B, 12), fill=INK)
@@ -190,16 +196,16 @@ def main():
     def draw_mains(col, items):
         yy = mains_top
         for kicker, head, deck in items:
-            d.text((col, yy), kicker, font=font(SANS_B, 11), fill=TEAL)
-            yy += 16
-            h = fit_one(d, head, font(SANS_B, 17), col_w)
-            d.text((col, yy), h, font=font(SANS_B, 17), fill=INK)
-            yy += 22
-            lines = wrap(d, deck, font(SANS, 12), col_w)[:2]
-            yy = block(d, col, yy, col_w, lines, font(SANS, 12), leading=3)
-            yy += 6
+            d.text((col, yy), kicker, font=font(SANS_B, 12), fill=TEAL)
+            yy += 17
+            h = fit_one(d, head, font(SANS_B, 20), col_w)
+            d.text((col, yy), h, font=font(SANS_B, 20), fill=INK)
+            yy += 26
+            lines = wrap(d, deck, font(SANS, 13), col_w)[:2]
+            yy = block(d, col, yy, col_w, lines, font(SANS, 13), leading=3)
+            yy += 3
             d.line([col, yy, col + col_w, yy], fill=HAIR, width=1)
-            yy += 8
+            yy += 6
         return yy
 
     end_l = draw_mains(M, MAINS_L)
@@ -213,9 +219,9 @@ def main():
         d.rectangle([bx, by, bx + col_w, by + bh], outline=ACCENT, width=2)
         d.text((bx + 10, by + 7), "DATE CHECK", font=font(SANS_B, 12), fill=ACCENT)
         note = ("Every story carries its own date. SUN 6 DEC unless marked SAT 5 DEC "
-                "(crossed midnight) or SAT–SUN. Off-day stories cut, not kept.")
+                "or SAT–SUN. Off-day stories cut, not kept.")
         block(d, bx + 10, by + 28, col_w - 20,
-              wrap(d, note, font(SANS, 11), col_w - 20), font(SANS, 11), leading=3)
+              wrap(d, note, font(SANS, 12), col_w - 20), font(SANS, 12), leading=3)
     y = mains_bottom + 2
     rule(d, M, y, CW, 2)
     y += 8
@@ -228,15 +234,15 @@ def main():
     def draw_briefs(col, items):
         yy = briefs_top
         for kicker, head, deck in items:
-            d.text((col, yy), kicker, font=font(SANS_B, 10), fill=TEAL)
-            yy += 14
-            h = fit_one(d, head, font(SANS_B, 14), col_w)
-            d.text((col, yy), h, font=font(SANS_B, 14), fill=INK)
-            yy += 18
-            dl = fit_one(d, deck, font(SANS, 11), col_w)
-            d.text((col, yy), dl, font=font(SANS, 11), fill=INK)
+            d.text((col, yy), kicker, font=font(SANS_B, 11), fill=TEAL)
+            yy += 15
+            h = fit_one(d, head, font(SANS_B, 16), col_w)
+            d.text((col, yy), h, font=font(SANS_B, 16), fill=INK)
+            yy += 21
+            dl = fit_one(d, deck, font(SANS, 12), col_w)
+            d.text((col, yy), dl, font=font(SANS, 12), fill=INK)
             yy += 16
-            yy += 4
+            yy += 2
         return yy
 
     end_bl = draw_briefs(M, BRIEFS_L)
@@ -252,7 +258,7 @@ def main():
     for i, (bold, rest) in enumerate(ALSO):
         col = M if i % 2 == 0 else M + half + 24
         yy = y + (i // 2) * 19
-        fnt_b, fnt = font(SANS_B, 11), font(SANS, 11)
+        fnt_b, fnt = font(SANS_B, 12), font(SANS, 12)
         d.text((col, yy), bold, font=fnt_b, fill=INK)
         bw = d.textlength(bold, font=fnt_b)
         r = fit_one(d, rest, fnt, half - bw)
