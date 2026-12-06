@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Draw the 6 December 2026 world-news front page (1024x1024 PNG).
+
+One-day broadsheet: masthead + lead + numbers strip + region line +
+7 main stories + 7 briefs + 5 ALSO one-liners. Every story carries its
+own date line; straddle stories are marked SAT 5 DEC. All copy was
+verified against tier-1 sources on 6-7 Dec 2026; the four last-minute
+rechecks (F1 penalty, Gambia declaration, Chess Game 10 draw, BTC price)
+are baked in with their corrected values.
+
+Layout rule learned from the v1 read-back: never position a box from an
+assumed item height — track y as it is drawn, and keep every headline to
+one line and every deck to its budgeted line count.
+"""
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 1024, 1024
+PAPER = (247, 243, 232)
+INK = (17, 17, 17)
+MUTED = (90, 84, 70)
+ACCENT = (158, 27, 27)
+BLUE = (18, 58, 110)
+TEAL = (12, 90, 80)
+CHIP = (232, 226, 208)
+HAIR = (200, 192, 172)
+
+FD = "/usr/share/fonts/truetype/dejavu/"
+SERIF_B = FD + "DejaVuSerif-Bold.ttf"
+SANS_B = FD + "DejaVuSans-Bold.ttf"
+SANS = FD + "DejaVuSans.ttf"
+
+
+def font(path, size):
+    return ImageFont.truetype(path, size)
+
+
+def wrap(draw, text, fnt, width):
+    words = text.split()
+    lines, cur = [], ""
+    for w in words:
+        trial = (cur + " " + w).strip()
+        if draw.textlength(trial, font=fnt) <= width:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def fit_one(draw, text, fnt, width):
+    """Shrink text to one line: trim words from the end until it fits."""
+    while text and draw.textlength(text, font=fnt) > width:
+        text = text.rsplit(" ", 1)[0]
+    return text
+
+
+def block(draw, x, y, w, lines, fnt, fill=INK, leading=4):
+    lh = fnt.size + leading
+    for ln in lines:
+        draw.text((x, y), ln, font=fnt, fill=fill)
+        y += lh
+    return y
+
+
+def rule(draw, x, y, w, weight=2):
+    draw.rectangle([x, y, x + w, y + weight - 1], fill=INK)
+
+
+MAINS_L = [
+    ("M1  •  GAZA  •  SUN 6 DEC", "HAMAS CONFIRMS MILITARY CHIEF KILLED",
+     "Nafez Sabih, head of the Qassam Brigades, died in an overnight strike on a Gaza City tower. 6 killed, incl. 2 children. — Reuters / AP"),
+    ("M3  •  STRAIT OF HORMUZ  •  SAT 5 DEC", "IRAN CLAIMS 5 TANKERS ABLAZE",
+     "IRGC claims five tankers exploded in ship-to-ship transfers. No ship names given; AP could not verify. — IRNA / AP (CLAIM)"),
+    ("M5  •  SAUDI–YEMEN  •  SAT–SUN 5–6 DEC", "SAUDI RESPONSE: SUNDAY STRIKES GO ON",
+     "Coalition says it hit 40 Houthi targets after a missile struck Farasan port. Houthi toll claims unverified. — Reuters / SPA"),
+    ("M7  •  UKRAINE  •  SAT–SUN 5–6 DEC", "BARRAGE TOLL 12; KYIV POWER PLANT HIT",
+     "Saturday's missiles and drones killed 12; Sunday strikes cut power and heat in Kyiv districts. Kremlin: talks “pointless”. — Reuters"),
+]
+MAINS_R = [
+    ("M2  •  TEXAS  •  SAT 5 DEC", "FORT HOOD GUNMAN EXECUTED",
+     "Nidal Hasan, 56, executed by firing squad 1:17pm CT — first US military execution since 1961. 13 killed in 2009. — WSJ / US Army"),
+    ("M4  •  PAKISTAN  •  SAT 5 DEC", "REKO DIQ SIEGE ENDS — 8 HOSTAGES DEAD",
+     "Barrick mine camp siege over: 8 hostages dead (1 Australian, 2 South African, 5 Pakistani); 950+ rescued. — Reuters / AP"),
+    ("M6  •  LEBANON  •  SUN 6 DEC", "BEIRUT CLASHES, DAY FIVE",
+     "Hezbollah supporters block roads for a fifth day; 100+ security forces hurt since 1 Dec. Aoun urges calm. — Reuters / AP"),
+]
+BRIEFS_L = [
+    ("N1  •  GAMBIA  •  SUN 6 DEC", "BARROW RE-ELECTED — THIRD TERM",
+     "39.25% (309,774) to Darboe's 34.50%; IEC declares all 53 seats in."),
+    ("N2  •  MARKETS  •  SUN 6 DEC", "BITCOIN REBOUNDS TO ~$46,677",
+     "Up ~13% from Saturday's ~$40,800 low; still down ~23% on the week."),
+    ("N3  •  AUSTRALIA  •  SUN 6 DEC", "SHARK KILLS SURFER AT NAROOMA",
+     "Man in his 20s dies at Handkerchief Beach, NSW; beaches closed."),
+    ("N4  •  ABU DHABI  •  SUN 6 DEC", "VERSTAPPEN WINS ON LAP 57",
+     "Passes Piastri; champion Antonelli 3rd. Norris penalty hands Red Bull P3."),
+]
+BRIEFS_R = [
+    ("N5  •  GENEVA  •  SUN 6 DEC", "CHESS GAME 10 DRAWN IN 43 MOVES",
+     "Gukesh misses his chance; Sindarov leads 6–4, four games left."),
+    ("N6  •  DOHA  •  SUN 6 DEC", "DOHA FORUM DAY TWO CLOSES",
+     "6,750 delegates, 126 nations; trust tops the agenda."),
+    ("N7  •  FINLAND  •  SUN 6 DEC", "FINLAND TURNS 109",
+     "Torch procession and the President's reception in Helsinki."),
+]
+ALSO = [
+    ("F-16 PROBE: ", "Iran flips its story — now blames US friendly fire. CLAIM. SAT 5 DEC."),
+    ("ZAPORIZHZHIA: ", "Power back Saturday as the 9th IAEA ceasefire holds. SAT 5 DEC."),
+    ("ESCAPED TIGER: ", "Man-eater T37 sighted Sunday in Chennai, still at large. SUN 6 DEC."),
+    ("ECUADOR FLOODS: ", "1 dead, 3 missing on the coast as record El Niño peaks. SAT 5 DEC."),
+    ("AUSTRALIA: ", "Meta cut 1.5M teen accounts in year one of the under-16 ban. SUN 6 DEC."),
+]
+
+
+def main():
+    img = Image.new("RGB", (W, H), PAPER)
+    d = ImageDraw.Draw(img)
+    M = 28
+    CW = W - 2 * M
+    col_w = (CW - 24) // 2
+
+    # ---------- masthead ----------
+    d.text((M, 10), "THE WORLD", font=font(SERIF_B, 54), fill=INK)
+    d.text((M, 70), "IN ONE DAY  —  SUNDAY 6 DECEMBER 2026",
+           font=font(SANS_B, 19), fill=ACCENT)
+    d.text((W - M - 268, 18), "20 STORIES", font=font(SANS_B, 19), fill=INK)
+    d.text((W - M - 268, 44), "8 REGIONS  •  DATE-CHECKED",
+           font=font(SANS, 14), fill=MUTED)
+    d.text((W - M - 268, 66), "THE DAY'S NEWS, IN ONE IMAGE",
+           font=font(SANS, 12), fill=MUTED)
+    rule(d, M, 98, CW, 3)
+
+    # ---------- LEAD ----------
+    y = 108
+    d.text((M, y), "LEAD  •  MARKETS  •  SUN 6 DEC 2026",
+           font=font(SANS_B, 13), fill=ACCENT)
+    y += 20
+    head = fit_one(d, "WALL STREET GOES 23-HOUR",
+                   font(SERIF_B, 30), 640)
+    d.text((M, y), head, font=font(SERIF_B, 30), fill=INK)
+    y += 40
+    deck = ("From 9pm ET tonight, US exchanges trade 23 hours a day, five days a "
+            "week — the biggest stretch of Wall Street hours in decades. Thin at "
+            "first: most brokers wait, and overnight volume is barely 1%.")
+    y = block(d, M, y, 640, wrap(d, deck, font(SANS, 15), 640),
+              font(SANS, 15), leading=4)
+    # right: trading-hours panel, aligned with the lead text block
+    bx, by, bw = 700, 128, 296
+    bh = max(y - by, 96)
+    d.rectangle([bx, by, bx + bw, by + bh], outline=INK, width=2)
+    d.text((bx + 12, by + 8), "OVERNIGHT  21:00 – 04:00 ET",
+           font=font(SANS_B, 12), fill=INK)
+    d.rectangle([bx + 12, by + 32, bx + bw - 12, by + 54], fill=BLUE)
+    d.text((bx + 14, by + 36), "TRADING  23h / DAY", font=font(SANS_B, 13),
+           fill=(255, 255, 255))
+    d.text((bx + 12, by + 62), "1h pause 20:00–21:00  •  ~80% of overnight",
+           font=font(SANS, 11), fill=MUTED)
+    d.text((bx + 12, by + 78), "flow is Asia-Pacific", font=font(SANS, 11),
+           fill=MUTED)
+    y = max(y, by + bh) + 8
+    rule(d, M, y, CW, 2)
+    y += 8
+
+    # ---------- BY THE NUMBERS ----------
+    d.text((M, y), "BY THE NUMBERS", font=font(SANS_B, 12), fill=ACCENT)
+    nums = [("$46,677", "BITCOIN, SUN 21:01 UTC"),
+            ("39.3%", "BARROW RE-ELECTED"),
+            ("LAP 57", "VERSTAPPEN STEALS F1"),
+            ("6 – 4", "SINDAROV LEADS CHESS"),
+            ("1.5M", "TEEN ACCOUNTS CUT")]
+    cw = CW // 5
+    for i, (big, small) in enumerate(nums):
+        x = M + i * cw
+        d.text((x, y + 18), big, font=font(SANS_B, 24), fill=INK)
+        d.text((x, y + 48), small, font=font(SANS_B, 10), fill=MUTED)
+        if i:
+            d.line([x - 8, y + 18, x - 8, y + 62], fill=MUTED, width=1)
+    y += 68
+    # region line, single row
+    regs = "REGIONS:  N. AMERICA 2  •  S. AMERICA 1  •  EUROPE 4  •  MIDDLE EAST 7  •  AFRICA 1  •  ASIA 2  •  OCEANIA 2  •  GLOBAL 1"
+    d.text((M, y), regs, font=font(SANS_B, 12), fill=INK)
+    y += 22
+    rule(d, M, y, CW, 2)
+    y += 8
+    mains_top = y
+
+    # ---------- mains ----------
+    def draw_mains(col, items):
+        yy = mains_top
+        for kicker, head, deck in items:
+            d.text((col, yy), kicker, font=font(SANS_B, 11), fill=TEAL)
+            yy += 16
+            h = fit_one(d, head, font(SANS_B, 17), col_w)
+            d.text((col, yy), h, font=font(SANS_B, 17), fill=INK)
+            yy += 22
+            lines = wrap(d, deck, font(SANS, 12), col_w)[:2]
+            yy = block(d, col, yy, col_w, lines, font(SANS, 12), leading=3)
+            yy += 6
+            d.line([col, yy, col + col_w, yy], fill=HAIR, width=1)
+            yy += 8
+        return yy
+
+    end_l = draw_mains(M, MAINS_L)
+    end_r = draw_mains(M + col_w + 24, MAINS_R)
+    mains_bottom = max(end_l, end_r)
+    # DATE CHECK box fills the right column's leftover space
+    bx = M + col_w + 24
+    by = end_r + 2
+    bh = mains_bottom - by - 2
+    if bh >= 58:
+        d.rectangle([bx, by, bx + col_w, by + bh], outline=ACCENT, width=2)
+        d.text((bx + 10, by + 7), "DATE CHECK", font=font(SANS_B, 12), fill=ACCENT)
+        note = ("Every story carries its own date. SUN 6 DEC unless marked SAT 5 DEC "
+                "(crossed midnight) or SAT–SUN. Off-day stories cut, not kept.")
+        block(d, bx + 10, by + 28, col_w - 20,
+              wrap(d, note, font(SANS, 11), col_w - 20), font(SANS, 11), leading=3)
+    y = mains_bottom + 2
+    rule(d, M, y, CW, 2)
+    y += 8
+
+    # ---------- briefs ----------
+    d.text((M, y), "IN BRIEF", font=font(SANS_B, 12), fill=ACCENT)
+    y += 18
+    briefs_top = y
+
+    def draw_briefs(col, items):
+        yy = briefs_top
+        for kicker, head, deck in items:
+            d.text((col, yy), kicker, font=font(SANS_B, 10), fill=TEAL)
+            yy += 14
+            h = fit_one(d, head, font(SANS_B, 14), col_w)
+            d.text((col, yy), h, font=font(SANS_B, 14), fill=INK)
+            yy += 18
+            dl = fit_one(d, deck, font(SANS, 11), col_w)
+            d.text((col, yy), dl, font=font(SANS, 11), fill=INK)
+            yy += 16
+            yy += 4
+        return yy
+
+    end_bl = draw_briefs(M, BRIEFS_L)
+    end_br = draw_briefs(M + col_w + 24, BRIEFS_R)
+    y = max(end_bl, end_br)
+    rule(d, M, y, CW, 2)
+    y += 8
+
+    # ---------- ALSO ----------
+    d.text((M, y), "ALSO ON SUNDAY", font=font(SANS_B, 12), fill=ACCENT)
+    y += 18
+    half = col_w
+    for i, (bold, rest) in enumerate(ALSO):
+        col = M if i % 2 == 0 else M + half + 24
+        yy = y + (i // 2) * 19
+        fnt_b, fnt = font(SANS_B, 11), font(SANS, 11)
+        d.text((col, yy), bold, font=fnt_b, fill=INK)
+        bw = d.textlength(bold, font=fnt_b)
+        r = fit_one(d, rest, fnt, half - bw)
+        d.text((col + bw, yy), r, font=fnt, fill=INK)
+    y += ((len(ALSO) + 1) // 2) * 19 + 6
+    d.text((M, y), "Sources: Reuters, AP, WSJ, Al Jazeera, FIDE, IEC, Finnhub. Sunday 6 December 2026.",
+           font=font(SANS, 10), fill=MUTED)
+    assert y + 14 <= H, f"layout overflow: footer at {y}"
+    img.save("entry.png", optimize=True)
+    print("saved entry.png", img.size, "footer y =", y)
+
+
+if __name__ == "__main__":
+    main()
